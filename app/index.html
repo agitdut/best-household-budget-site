@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HearthBudget — Household Budget Planner</title>
+<meta name="description" content="HearthBudget is a plain, private household budget planner: track income and spending, set a budget per category, watch savings goals, and see where the month's money went. Your data stays in your browser.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">&#8962;</span>
+      <span class="brand-text">Hearth<span>Budget</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Sections">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Goals</a>
+      <a href="#/insights" data-nav="insights">Insights</a>
+    </nav>
+    <p class="household">The Alvarez Family &middot; November 2026</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="page" id="page-dashboard" data-page="dashboard">
+    <div class="page-head">
+      <h1>November at a glance</h1>
+      <p class="lede">Income, spending and what is left for the Alvarez household — updated the moment a transaction is added.</p>
+    </div>
+
+    <div class="stat-grid" role="group" aria-label="Month summary">
+      <article class="stat-card">
+        <p class="stat-label">Income in</p>
+        <p class="stat-value" id="stat-income">$5,400.00</p>
+        <p class="stat-note">2 paychecks, Nov 1</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Spent so far</p>
+        <p class="stat-value" id="stat-spent">$4,348.23</p>
+        <p class="stat-note" id="stat-spent-note">of $4,730.00 budgeted</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Budget left</p>
+        <p class="stat-value" id="stat-left">$381.77</p>
+        <p class="stat-note">across 10 categories</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Saved this month</p>
+        <p class="stat-value" id="stat-saved">$600.00</p>
+        <p class="stat-note" id="stat-rate">11.1% of income</p>
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="card">
+        <h2>Where the money went</h2>
+        <p class="card-sub">Spending by category, November 2026</p>
+        <div class="donut-row">
+          <div id="donut-wrap" class="donut-wrap" role="img" aria-label="Donut chart of spending by category"></div>
+          <ul id="donut-legend" class="legend"></ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Budget snapshot</h2>
+        <p class="card-sub">Closest to the limit, first</p>
+        <div id="budget-snapshot" class="bar-list"></div>
+        <p class="card-link"><a href="#/budgets">See all 10 budgets &rarr;</a></p>
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="card">
+        <h2>Recent transactions</h2>
+        <p class="card-sub">Latest activity in the household account</p>
+        <ul id="recent-list" class="tx-list"></ul>
+        <p class="card-link"><a href="#/transactions">All transactions &rarr;</a></p>
+      </article>
+
+      <article class="card">
+        <h2>Bills coming up</h2>
+        <p class="card-sub">Fixed payments due in the next two weeks</p>
+        <ul id="bills-list" class="bill-list"></ul>
+        <p class="card-link"><a href="#/budgets">Plan December &rarr;</a></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ TRANSACTIONS ============ -->
+  <section class="page" id="page-transactions" data-page="transactions" hidden>
+    <div class="page-head">
+      <h1>Transactions</h1>
+      <p class="lede">Every dollar in and out. Add a new one, fix a mistake, or find an old payment — the totals above update at once.</p>
+    </div>
+
+    <article class="card form-card">
+      <h2 id="tx-form-title">Add a transaction</h2>
+      <form id="tx-form">
+        <input type="hidden" id="tx-id" value="">
+        <div class="form-row">
+          <label>Date
+            <input type="date" id="tx-date" value="2026-11-26" required>
+          </label>
+          <label>Description
+            <input type="text" id="tx-desc" placeholder="e.g. Weekly shop at GreenMart" maxlength="80" required>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Category
+            <select id="tx-category"></select>
+          </label>
+          <label>Type
+            <select id="tx-type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </label>
+          <label>Amount ($)
+            <input type="number" id="tx-amount" min="0.01" step="0.01" placeholder="0.00" required>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="tx-submit">Add transaction</button>
+          <button type="button" class="btn-ghost" id="tx-cancel" hidden>Cancel edit</button>
+        </div>
+        <p class="form-hint" id="tx-hint">Amounts are stored in dollars. Income adds to the month's income; an expense draws from its category budget.</p>
+      </form>
+    </article>
+
+    <article class="card">
+      <h2>History</h2>
+      <div class="filters">
+        <label>Search
+          <input type="search" id="filter-search" placeholder="Search description or shop&hellip;">
+        </label>
+        <label>Category
+          <select id="filter-category">
+            <option value="">All categories</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="filter-type">
+            <option value="">Income &amp; expenses</option>
+            <option value="expense">Expenses only</option>
+            <option value="income">Income only</option>
+          </select>
+        </label>
+      </div>
+      <p class="table-meta"><span id="tx-count">38 transactions</span> &middot; <span id="tx-total">Net: +$1,051.77 this month</span></p>
+      <div class="table-scroll">
+        <table class="tx-table">
+          <thead>
+            <tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th><span class="visually-hidden">Actions</span></th></tr>
+          </thead>
+          <tbody id="tx-body"></tbody>
+        </table>
+      </div>
+      <p class="empty-note" id="tx-empty" hidden>No transactions match these filters. Try clearing the search.</p>
+    </article>
+  </section>
+
+  <!-- ============ BUDGETS ============ -->
+  <section class="page" id="page-budgets" data-page="budgets" hidden>
+    <div class="page-head">
+      <h1>Budgets</h1>
+      <p class="lede">One limit per category for November. Change any limit and the bar moves immediately — nothing is locked in.</p>
+    </div>
+    <p class="budget-total" id="budget-total-line">Planned $4,730.00 of $5,400.00 income &middot; $670.00 unassigned</p>
+    <div id="budget-list" class="budget-grid"></div>
+    <article class="card tip-card">
+      <h2>How the Alvarez family sets a limit</h2>
+      <p>Start from last month's real spending, not from a wish. Housing and savings are fixed first, then groceries, then everything else shares what is left. A category that runs over two months in a row gets its limit raised — or its habit changed.</p>
+    </article>
+  </section>
+
+  <!-- ============ GOALS ============ -->
+  <section class="page" id="page-goals" data-page="goals" hidden>
+    <div class="page-head">
+      <h1>Savings goals</h1>
+      <p class="lede">Money with a job to do. Add funds whenever there is spare cash and watch the bar move toward the target.</p>
+    </div>
+    <div id="goal-list" class="goal-grid"></div>
+    <article class="card tip-card">
+      <h2>Why goals sit apart from the budget</h2>
+      <p>A budget tells money where it may go this month. A goal tells money where it is going over the next year. The $600 moved to savings on November 1 is split between these three goals at the end of the month, biggest gap first.</p>
+    </article>
+  </section>
+
+  <!-- ============ INSIGHTS ============ -->
+  <section class="page" id="page-insights" data-page="insights" hidden>
+    <div class="page-head">
+      <h1>Insights</h1>
+      <p class="lede">What November's numbers actually say — computed from the household's own transactions, not from a template.</p>
+    </div>
+    <article class="card">
+      <h2>November report</h2>
+      <div id="report" class="report"></div>
+    </article>
+    <div class="two-col">
+      <article class="card">
+        <h2>Income vs spending, last 6 months</h2>
+        <p class="card-sub">June to November 2026</p>
+        <div id="history-chart"></div>
+        <p class="chart-note">Spending fell below $4,400 in November for the first time since June — groceries are the reason, down $212 on October.</p>
+      </article>
+      <article class="card">
+        <h2>Five habits that save this household money</h2>
+        <ol class="tips">
+          <li><strong>Shop with a list, once a week.</strong> The three unplanned GreenMart trips in October added $96 of extras; November has had none.</li>
+          <li><strong>Pay savings on payday.</strong> The $600 transfer leaves on the 1st, before spending starts — it is never "what is left over".</li>
+          <li><strong>Cap dining out at $60 a week.</strong> November's five restaurant visits total $210.95, inside the $240 limit for the first time.</li>
+          <li><strong>Check the meter, not the bill.</strong> The electric bill dropped $14 after the hallway lights went on a timer.</li>
+          <li><strong>One "no-spend" weekend a month.</strong> Cooking from the pantry and a park day instead of the mall saves roughly $70.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>HearthBudget</strong> — a household budget planner that runs entirely in your browser. No account, no server: your transactions live in this browser's local storage and never leave it.</p>
+    <p class="footer-actions">
+      <a href="#/">Dashboard</a> &middot;
+      <a href="#/transactions">Transactions</a> &middot;
+      <a href="#/budgets">Budgets</a> &middot;
+      <a href="#/goals">Goals</a> &middot;
+      <a href="#/insights">Insights</a>
+    </p>
+    <p><button type="button" class="btn-ghost" id="reset-data">Reset demo data</button></p>
+  </div>
+</footer>
+</body>
+</html>
